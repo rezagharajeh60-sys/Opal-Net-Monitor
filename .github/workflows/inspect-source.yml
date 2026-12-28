@@ -11,18 +11,45 @@ jobs:
       - name: Download repository files
         uses: actions/checkout@v4
 
-      - name: Check ZIP file
+      - name: Inspect Android source and create report
+        shell: bash
         run: |
-          echo "Checking source ZIP..."
-          ls -lh ONM_Project_Source.zip
-          echo "Listing ZIP contents..."
-          unzip -l ONM_Project_Source.zip
+          {
+            echo "ANDROID SOURCE INSPECTION"
+            echo "========================="
+            echo
 
-      - name: Inspect Android project
-        run: |
-          mkdir project-check
-          unzip -q ONM_Project_Source.zip -d project-check
-          echo "Searching for Gradle files..."
-          find project-check -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" \)
-          echo "Searching for Android app files..."
-          find project-check -type f \( -name "AndroidManifest.xml" -o -name "gradlew" \)
+            if [ ! -f ONM_Project_Source.zip ]; then
+              echo "ERROR: ONM_Project_Source.zip was not found."
+            elif ! unzip -tq ONM_Project_Source.zip; then
+              echo "ERROR: ZIP file is damaged or invalid."
+            else
+              echo "ZIP FILE: Found and valid."
+              echo
+              echo "ZIP CONTENTS:"
+              unzip -l ONM_Project_Source.zip
+
+              mkdir -p project-check
+              unzip -q ONM_Project_Source.zip -d project-check
+
+              echo
+              echo "GRADLE FILES:"
+              find project-check -type f \( \
+                -name "settings.gradle" -o \
+                -name "settings.gradle.kts" -o \
+                -name "build.gradle" -o \
+                -name "build.gradle.kts" -o \
+                -name "gradlew" \
+              \) -print
+
+              echo
+              echo "ANDROID MANIFEST FILES:"
+              find project-check -type f -name "AndroidManifest.xml" -print
+            fi
+          } | tee report.txt
+
+          {
+            echo '```text'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
