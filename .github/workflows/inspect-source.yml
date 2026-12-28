@@ -1,0 +1,28 @@
+name: Inspect Android Source
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository files
+        uses: actions/checkout@v4
+
+      - name: Check ZIP file
+        run: |
+          echo "Checking source ZIP..."
+          ls -lh ONM_Project_Source.zip
+          echo "Listing ZIP contents..."
+          unzip -l ONM_Project_Source.zip
+
+      - name: Inspect Android project
+        run: |
+          mkdir project-check
+          unzip -q ONM_Project_Source.zip -d project-check
+          echo "Searching for Gradle files..."
+          find project-check -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "build.gradle" -o -name "build.gradle.kts" \)
+          echo "Searching for Android app files..."
+          find project-check -type f \( -name "AndroidManifest.xml" -o -name "gradlew" \)
