@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -26,13 +27,33 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -q ONM_Project_Source.zip -d onm-project
+        run: |
+          mkdir -p onm-project
+          unzip -q ONM_Project_Source.zip -d onm-project
+
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/onm-project" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            APP_BUILD=$(find "$GITHUB_WORKSPACE/onm-project" -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -print -quit)
+            if [ -n "$APP_BUILD" ]; then
+              PROJECT_DIR=$(dirname "$(dirname "$APP_BUILD")")
+            fi
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Android project root was not found."
+            find onm-project -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project root: $PROJECT_DIR"
 
       - name: Build debug APK
-        run: gradle -p onm-project :app:assembleDebug
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Opal-Net-Monitor-debug
-          path: onm-project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
